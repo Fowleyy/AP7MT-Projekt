@@ -1,6 +1,6 @@
 package com.example.habitflow.navigation
 
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -8,22 +8,26 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.*
-import com.example.habitflow.viewmodel.HabitViewModel
 import com.example.habitflow.ui.screens.HomeScreen
 import com.example.habitflow.ui.screens.HabitsScreen
 import com.example.habitflow.ui.screens.StatisticsScreen
-import androidx.compose.ui.unit.dp
+import com.example.habitflow.ui.screens.SettingsScreen
+import com.example.habitflow.viewmodel.HabitViewModel
+import com.example.habitflow.viewmodel.AuthViewModel
 
 private val DarkGreen = Color(0xFF244A3A)
 private val Gray = Color(0xFF929B94)
 
 @Composable
-fun AppNavigation(habitViewModel: HabitViewModel) {
-
+fun AppNavigation(
+    habitViewModel: HabitViewModel,
+    authViewModel: AuthViewModel
+) {
     val navController = rememberNavController()
 
     val items = listOf(
@@ -77,7 +81,6 @@ fun AppNavigation(habitViewModel: HabitViewModel) {
             }
         }
     ) { padding ->
-
         NavHost(
             navController = navController,
             startDestination = "home",
@@ -100,7 +103,10 @@ fun AppNavigation(habitViewModel: HabitViewModel) {
             }
 
             composable("settings") {
-                PlaceholderScreen("Nastavení")
+                SettingsScreen(
+                    authViewModel = authViewModel,
+                    habitViewModel = habitViewModel
+                )
             }
         }
     }
@@ -114,8 +120,8 @@ private data class NavigationItem(
 
 @Composable
 fun PlaceholderScreen(title: String) {
-    androidx.compose.foundation.layout.Box(
-        modifier = Modifier.padding(),
+    Box(
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = androidx.compose.ui.Alignment.Center
     ) {
         Text(title)

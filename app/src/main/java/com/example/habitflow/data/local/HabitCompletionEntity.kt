@@ -1,3 +1,4 @@
+
 package com.example.habitflow.data.local
 
 import androidx.room.Entity
@@ -19,5 +20,8 @@ import androidx.room.Index
 )
 data class HabitCompletionEntity(
     val habitId: Long,
-    val date: String
+    val date: String,
+
+    val needsSync: Boolean = true,
+    val isDeleted: Boolean = false
 )

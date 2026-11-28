@@ -1,7 +1,6 @@
 package com.example.habitflow.data.local
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
@@ -10,11 +9,14 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface HabitDao {
 
-    @Query("SELECT * FROM habits ORDER BY id DESC")
+    @Query("SELECT * FROM habits WHERE isDeleted = 0 ORDER BY id DESC")
     fun getAllHabits(): Flow<List<HabitEntity>>
 
-    @Query("SELECT * FROM habits WHERE id = :id")
+    @Query("SELECT * FROM habits WHERE id = :id AND isDeleted = 0")
     suspend fun getHabitById(id: Long): HabitEntity?
+
+    @Query("SELECT * FROM habits WHERE cloudId = :cloudId LIMIT 1")
+    suspend fun getHabitByCloudId(cloudId: String): HabitEntity?
 
     @Insert
     suspend fun insertHabit(habit: HabitEntity): Long
@@ -22,6 +24,15 @@ interface HabitDao {
     @Update
     suspend fun updateHabit(habit: HabitEntity)
 
-    @Delete
-    suspend fun deleteHabit(habit: HabitEntity)
+    @Query("SELECT * FROM habits WHERE needsSync = 1")
+    suspend fun getHabitsNeedingSync(): List<HabitEntity>
+
+    @Query("UPDATE habits SET needsSync = 0 WHERE id = :id")
+    suspend fun markHabitSynced(id: Long)
+
+    @Query("UPDATE habits SET isDeleted = 1, needsSync = 1 WHERE id = :id")
+    suspend fun markHabitDeleted(id: Long)
+
+    @Query("DELETE FROM habits WHERE id = :id")
+    suspend fun deleteHabitPermanently(id: Long)
 }
