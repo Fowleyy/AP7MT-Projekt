@@ -102,19 +102,31 @@ class HabitViewModel(
                     "Dokončení označeno ke smazání: ${habit.name}, $today"
                 )
             } else {
-                repository.insertCompletion(
-                    HabitCompletionEntity(
-                        habitId = habit.id,
-                        date = today,
-                        needsSync = true,
-                        isDeleted = false
-                    )
-                )
+                val existingCompletion =
+                    repository.getCompletionIncludingDeleted(habit.id, today)
 
-                Log.d(
-                    "HabitViewModel",
-                    "Nové dokončení čeká na synchronizaci: ${habit.name}, $today"
-                )
+                if (existingCompletion != null) {
+                    repository.restoreCompletion(habit.id, today)
+
+                    Log.d(
+                        "HabitViewModel",
+                        "Dokončení obnoveno: ${habit.name}, $today"
+                    )
+                } else {
+                    repository.insertCompletion(
+                        HabitCompletionEntity(
+                            habitId = habit.id,
+                            date = today,
+                            needsSync = true,
+                            isDeleted = false
+                        )
+                    )
+
+                    Log.d(
+                        "HabitViewModel",
+                        "Nové dokončení čeká na synchronizaci: ${habit.name}, $today"
+                    )
+                }
             }
 
             repository.updateHabit(updatedHabit)

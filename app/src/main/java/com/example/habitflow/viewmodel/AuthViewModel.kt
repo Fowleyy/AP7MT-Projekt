@@ -10,7 +10,9 @@ class AuthViewModel(
     private val repository: AuthRepository = AuthRepository()
 ) : ViewModel() {
 
-    private val _currentUser = MutableStateFlow(repository.getCurrentUser())
+    private val _currentUser =
+        MutableStateFlow(repository.getCurrentUser())
+
     val currentUser: StateFlow<FirebaseUser?> = _currentUser
 
     private val _isLoading = MutableStateFlow(false)
@@ -20,31 +22,36 @@ class AuthViewModel(
     val error: StateFlow<String?> = _error
 
     fun register(email: String, password: String) {
-        _error.value = null
-        _isLoading.value = true
-
-        repository.register(email, password) { result ->
-            _isLoading.value = false
-
-            result.onSuccess { user ->
-                _currentUser.value = user
-            }.onFailure { exception ->
-                _error.value = exception.message ?: "Registrace se nezdařila."
-            }
+        authenticate(
+            fallbackMessage = "Registrace se nezdařila."
+        ) { callback ->
+            repository.register(email, password, callback)
         }
     }
 
     fun login(email: String, password: String) {
+        authenticate(
+            fallbackMessage = "Přihlášení se nezdařilo."
+        ) { callback ->
+            repository.login(email, password, callback)
+        }
+    }
+
+    private fun authenticate(
+        fallbackMessage: String,
+        action: ((Result<FirebaseUser>) -> Unit) -> Unit
+    ) {
         _error.value = null
         _isLoading.value = true
 
-        repository.login(email, password) { result ->
+        action { result ->
             _isLoading.value = false
 
             result.onSuccess { user ->
                 _currentUser.value = user
             }.onFailure { exception ->
-                _error.value = exception.message ?: "Přihlášení se nezdařilo."
+                _error.value =
+                    exception.message ?: fallbackMessage
             }
         }
     }

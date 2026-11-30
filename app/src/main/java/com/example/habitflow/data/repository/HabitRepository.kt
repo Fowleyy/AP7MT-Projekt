@@ -1,4 +1,3 @@
-
 package com.example.habitflow.data.repository
 
 import com.example.habitflow.data.local.HabitDao
@@ -51,8 +50,20 @@ class HabitRepository(
     ): HabitCompletionEntity? =
         completionDao.getCompletion(habitId, date)
 
+    suspend fun getCompletionIncludingDeleted(
+        habitId: Long,
+        date: String
+    ): HabitCompletionEntity? =
+        completionDao.getCompletionIncludingDeleted(habitId, date)
+
     suspend fun insertCompletion(completion: HabitCompletionEntity) =
         completionDao.insertCompletion(completion)
+
+    suspend fun restoreCompletion(
+        habitId: Long,
+        date: String
+    ) =
+        completionDao.restoreCompletion(habitId, date)
 
     suspend fun deleteCompletion(habitId: Long, date: String) =
         completionDao.deleteCompletion(habitId, date)

@@ -18,25 +18,12 @@ class AuthRepository(
     ) {
         firebaseAuth.createUserWithEmailAndPassword(email, password)
             .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val user = firebaseAuth.currentUser
-
-                    if (user != null) {
-                        onResult(Result.success(user))
-                    } else {
-                        onResult(
-                            Result.failure(
-                                Exception("Nepodařilo se získat uživatele.")
-                            )
-                        )
-                    }
-                } else {
-                    onResult(
-                        Result.failure(
-                            task.exception ?: Exception("Registrace selhala.")
-                        )
-                    )
-                }
+                handleAuthResult(
+                    task.isSuccessful,
+                    task.exception,
+                    "Registrace selhala.",
+                    onResult
+                )
             }
     }
 
@@ -47,26 +34,40 @@ class AuthRepository(
     ) {
         firebaseAuth.signInWithEmailAndPassword(email, password)
             .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val user = firebaseAuth.currentUser
-
-                    if (user != null) {
-                        onResult(Result.success(user))
-                    } else {
-                        onResult(
-                            Result.failure(
-                                Exception("Nepodařilo se získat uživatele.")
-                            )
-                        )
-                    }
-                } else {
-                    onResult(
-                        Result.failure(
-                            task.exception ?: Exception("Přihlášení selhalo.")
-                        )
-                    )
-                }
+                handleAuthResult(
+                    task.isSuccessful,
+                    task.exception,
+                    "Přihlášení selhalo.",
+                    onResult
+                )
             }
+    }
+
+    private fun handleAuthResult(
+        isSuccessful: Boolean,
+        exception: Exception?,
+        fallbackMessage: String,
+        onResult: (Result<FirebaseUser>) -> Unit
+    ) {
+        if (isSuccessful) {
+            val user = firebaseAuth.currentUser
+
+            if (user != null) {
+                onResult(Result.success(user))
+            } else {
+                onResult(
+                    Result.failure(
+                        Exception("Nepodařilo se získat uživatele.")
+                    )
+                )
+            }
+        } else {
+            onResult(
+                Result.failure(
+                    exception ?: Exception(fallbackMessage)
+                )
+            )
+        }
     }
 
     fun logout() {

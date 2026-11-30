@@ -16,6 +16,7 @@ import androidx.navigation.compose.*
 import com.example.habitflow.ui.screens.HomeScreen
 import com.example.habitflow.ui.screens.HabitsScreen
 import com.example.habitflow.ui.screens.StatisticsScreen
+import com.example.habitflow.ui.screens.CalendarScreen
 import com.example.habitflow.ui.screens.SettingsScreen
 import com.example.habitflow.viewmodel.HabitViewModel
 import com.example.habitflow.viewmodel.AuthViewModel
@@ -99,7 +100,7 @@ fun AppNavigation(
             }
 
             composable("calendar") {
-                PlaceholderScreen("Kalendář")
+                CalendarScreen(habitViewModel)
             }
 
             composable("settings") {
@@ -117,13 +118,3 @@ private data class NavigationItem(
     val label: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector
 )
-
-@Composable
-fun PlaceholderScreen(title: String) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = androidx.compose.ui.Alignment.Center
-    ) {
-        Text(title)
-    }
-}

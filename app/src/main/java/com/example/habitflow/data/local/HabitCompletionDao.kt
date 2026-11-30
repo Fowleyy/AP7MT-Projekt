@@ -1,4 +1,3 @@
-
 package com.example.habitflow.data.local
 
 import androidx.room.Dao
@@ -34,9 +33,28 @@ interface HabitCompletionDao {
         date: String
     ): HabitCompletionEntity?
 
+    @Query(
+        "SELECT * FROM habit_completions " +
+                "WHERE habitId = :habitId AND date = :date LIMIT 1"
+    )
+    suspend fun getCompletionIncludingDeleted(
+        habitId: Long,
+        date: String
+    ): HabitCompletionEntity?
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertCompletion(
         completion: HabitCompletionEntity
+    )
+
+    @Query(
+        "UPDATE habit_completions " +
+                "SET isDeleted = 0, needsSync = 1 " +
+                "WHERE habitId = :habitId AND date = :date"
+    )
+    suspend fun restoreCompletion(
+        habitId: Long,
+        date: String
     )
 
     @Query(
