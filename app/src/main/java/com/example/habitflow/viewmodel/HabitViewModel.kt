@@ -17,6 +17,9 @@ import kotlin.coroutines.resume
 import android.content.Context
 import com.example.habitflow.notifications.ReminderScheduler
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.flow.combine
+import com.example.habitflow.utils.HabitStreak
+import com.example.habitflow.utils.HabitStreakCalculator
 
 class HabitViewModel(
     private val repository: HabitRepository,
@@ -37,6 +40,26 @@ class HabitViewModel(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
+        )
+
+    val habitStreaks: StateFlow<Map<Long, HabitStreak>> =
+        combine(habits, completions) { habitList, completionList ->
+
+            habitList.associate { habit ->
+                val completionDates = completionList
+                    .filter { it.habitId == habit.id }
+                    .map { it.date }
+
+                habit.id to HabitStreakCalculator.calculate(
+                    repeatType = habit.repeatType,
+                    completionDates = completionDates
+                )
+            }
+
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyMap()
         )
 
     fun addHabit(

@@ -1,3 +1,4 @@
+
 package com.example.habitflow.ui.screens
 
 import androidx.compose.animation.animateContentSize
@@ -31,6 +32,7 @@ private val TextGray = Color(0xFF7B847D)
 fun HomeScreen(viewModel: HabitViewModel) {
 
     val habits by viewModel.habits.collectAsState()
+    val habitStreaks by viewModel.habitStreaks.collectAsState()
 
     val activeHabits = habits.filter { it.isActive }
     val completedCount = activeHabits.count { it.isCompleted }
@@ -311,16 +313,43 @@ fun HomeScreen(viewModel: HabitViewModel) {
                                     .padding(start = 13.dp)
                             ) {
 
-                                Text(
-                                    text = habit.name,
-                                    color = if (habit.isCompleted) {
-                                        DarkGreen
-                                    } else {
-                                        TextDark
-                                    },
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = habit.name,
+                                        color = if (habit.isCompleted) {
+                                            DarkGreen
+                                        } else {
+                                            TextDark
+                                        },
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+
+                                    if (habit.repeatType != "ONCE") {
+                                        val streak =
+                                            habitStreaks[habit.id]?.currentStreak ?: 0
+
+                                        Surface(
+                                            color = LightGreen,
+                                            shape = RoundedCornerShape(12.dp)
+                                        ) {
+                                            Text(
+                                                text = "🔥 $streak",
+                                                color = DarkGreen,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.padding(
+                                                    horizontal = 9.dp,
+                                                    vertical = 5.dp
+                                                )
+                                            )
+                                        }
+                                    }
+                                }
 
                                 if (habit.description.isNotBlank()) {
 

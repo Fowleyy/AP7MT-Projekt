@@ -20,6 +20,7 @@ import com.example.habitflow.data.local.HabitEntity
 import com.example.habitflow.viewmodel.HabitViewModel
 import java.util.Calendar
 import java.util.Locale
+import com.example.habitflow.utils.HabitStreak
 
 private val HabitsBackground = Color(0xFFF5F5EF)
 private val HabitsGreen = Color(0xFF244A3A)
@@ -33,6 +34,7 @@ fun HabitsScreen(
     habitViewModel: HabitViewModel
 ) {
     val habits by habitViewModel.habits.collectAsState()
+    val habitStreaks by habitViewModel.habitStreaks.collectAsState()
 
     var showDialog by remember { mutableStateOf(false) }
     var editingHabit by remember { mutableStateOf<HabitEntity?>(null) }
@@ -173,6 +175,7 @@ fun HabitsScreen(
                 ) { habit ->
                     HabitCard(
                         habit = habit,
+                        streak = habitStreaks[habit.id],
                         onEdit = {
                             editingHabit = habit
                             showDialog = true
@@ -224,9 +227,10 @@ fun HabitsScreen(
 @Composable
 private fun HabitCard(
     habit: HabitEntity,
+    streak: HabitStreak?,
     onEdit: () -> Unit,
     onDelete: () -> Unit
-) {
+){
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -297,6 +301,68 @@ private fun HabitCard(
             HorizontalDivider(color = HabitsBackground)
 
             Spacer(modifier = Modifier.height(12.dp))
+
+            if (streak != null) {
+                if (habit.repeatType != "ONCE") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text(
+                                text = "🔥 ${streak.currentStreak}",
+                                color = HabitsGreen,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Aktuální série",
+                                color = HabitsGray,
+                                fontSize = 10.sp
+                            )
+                        }
+
+                        Column {
+                            Text(
+                                text = "🏆 ${streak.longestStreak}",
+                                color = HabitsGreen,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Nejdelší série",
+                                color = HabitsGray,
+                                fontSize = 10.sp
+                            )
+                        }
+
+                        Column {
+                            Text(
+                                text = "${streak.totalCompletions}",
+                                color = HabitsGreen,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Splnění celkem",
+                                color = HabitsGray,
+                                fontSize = 10.sp
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                } else {
+                    Text(
+                        text = "✓ Splněno ${streak.totalCompletions}×",
+                        color = HabitsGreen,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
