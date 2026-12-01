@@ -139,5 +139,7 @@ abstract class HabitDatabase : RoomDatabase() {
                 instance
             }
         }
+        
     }
+
 }

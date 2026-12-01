@@ -14,10 +14,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.time.LocalDate
 import kotlin.coroutines.resume
+import android.content.Context
+import com.example.habitflow.notifications.ReminderScheduler
 import kotlin.coroutines.resumeWithException
 
 class HabitViewModel(
-    private val repository: HabitRepository
+    private val repository: HabitRepository,
+    private val context: Context
 ) : ViewModel() {
 
     private val firestoreApi = FirestoreApi()
@@ -53,7 +56,12 @@ class HabitViewModel(
                 needsSync = true
             )
 
-            repository.insertHabit(newHabit)
+            val habitId = repository.insertHabit(newHabit)
+            val savedHabit = newHabit.copy(id = habitId)
+
+            if (savedHabit.reminderTime != null && savedHabit.isActive) {
+                ReminderScheduler.scheduleReminder(context, savedHabit)
+            }
 
             Log.d(
                 "HabitViewModel",
@@ -67,6 +75,12 @@ class HabitViewModel(
             val updatedHabit = habit.copy(needsSync = true)
             repository.updateHabit(updatedHabit)
 
+            if (updatedHabit.reminderTime != null && updatedHabit.isActive) {
+                ReminderScheduler.scheduleReminder(context, updatedHabit)
+            } else {
+                ReminderScheduler.cancelReminder(context, updatedHabit.id)
+            }
+
             Log.d(
                 "HabitViewModel",
                 "Návyk čeká na synchronizaci: ${updatedHabit.name}"
@@ -76,6 +90,7 @@ class HabitViewModel(
 
     fun deleteHabit(habit: HabitEntity) {
         viewModelScope.launch {
+            ReminderScheduler.cancelReminder(context, habit.id)
             repository.markHabitDeleted(habit.id)
 
             Log.d(
@@ -96,6 +111,14 @@ class HabitViewModel(
 
             if (habit.isCompleted) {
                 repository.markCompletionDeleted(habit.id, today)
+
+                if (habit.reminderTime != null && habit.isActive) {
+                    ReminderScheduler.scheduleReminder(
+                        context = context,
+                        habit = updatedHabit,
+                        skipToday = false
+                    )
+                }
 
                 Log.d(
                     "HabitViewModel",
@@ -125,6 +148,14 @@ class HabitViewModel(
                     Log.d(
                         "HabitViewModel",
                         "Nové dokončení čeká na synchronizaci: ${habit.name}, $today"
+                    )
+                }
+
+                if (habit.reminderTime != null && habit.isActive) {
+                    ReminderScheduler.scheduleReminder(
+                        context = context,
+                        habit = updatedHabit,
+                        skipToday = true
                     )
                 }
             }

@@ -50,6 +50,12 @@ class HabitRepository(
     ): HabitCompletionEntity? =
         completionDao.getCompletion(habitId, date)
 
+    suspend fun isCompletionActive(
+        habitId: Long,
+        date: String
+    ): Boolean =
+        completionDao.isCompletionActive(habitId, date)
+
     suspend fun getCompletionIncludingDeleted(
         habitId: Long,
         date: String

@@ -35,4 +35,10 @@ interface HabitDao {
 
     @Query("DELETE FROM habits WHERE id = :id")
     suspend fun deleteHabitPermanently(id: Long)
+
+    @Query(
+        "SELECT * FROM habits " +
+                "WHERE isDeleted = 0 AND reminderTime IS NOT NULL"
+    )
+    suspend fun getAllHabitsForReminders(): List<HabitEntity>
 }

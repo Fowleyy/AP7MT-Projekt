@@ -98,4 +98,17 @@ interface HabitCompletionDao {
         habitId: Long,
         date: String
     )
+
+    @Query(
+        "SELECT EXISTS(" +
+                "SELECT 1 FROM habit_completions " +
+                "WHERE habitId = :habitId " +
+                "AND date = :date " +
+                "AND isDeleted = 0" +
+                ")"
+    )
+    suspend fun isCompletionActive(
+        habitId: Long,
+        date: String
+    ): Boolean
 }
