@@ -13,7 +13,7 @@ import java.util.UUID
         HabitEntity::class,
         HabitCompletionEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class HabitDatabase : RoomDatabase() {
@@ -120,6 +120,17 @@ abstract class HabitDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    ALTER TABLE habits
+                    ADD COLUMN scheduledDays TEXT NOT NULL DEFAULT ''
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getDatabase(context: Context): HabitDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -131,7 +142,8 @@ abstract class HabitDatabase : RoomDatabase() {
                         MIGRATION_1_2,
                         MIGRATION_2_3,
                         MIGRATION_3_4,
-                        MIGRATION_4_5
+                        MIGRATION_4_5,
+                        MIGRATION_5_6
                     )
                     .build()
 
@@ -139,7 +151,5 @@ abstract class HabitDatabase : RoomDatabase() {
                 instance
             }
         }
-        
     }
-
 }

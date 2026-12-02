@@ -67,8 +67,9 @@ class HabitViewModel(
         description: String = "",
         emoji: String = "🎯",
         repeatType: String = "DAILY",
-        reminderTime: String? = null
-    ) {
+        reminderTime: String? = null,
+        scheduledDays: String = ""
+    ){
         viewModelScope.launch {
             val newHabit = HabitEntity(
                 name = name,
@@ -76,6 +77,7 @@ class HabitViewModel(
                 emoji = emoji,
                 repeatType = repeatType,
                 reminderTime = reminderTime,
+                scheduledDays = scheduledDays,
                 needsSync = true
             )
 

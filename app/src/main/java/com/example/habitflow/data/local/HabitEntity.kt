@@ -1,4 +1,3 @@
-
 package com.example.habitflow.data.local
 
 import androidx.room.ColumnInfo
@@ -24,6 +23,10 @@ data class HabitEntity(
     val description: String = "",
     val emoji: String = "🎯",
     val repeatType: String = "DAILY",
+
+    @ColumnInfo(defaultValue = "''")
+    val scheduledDays: String = "",
+
     val reminderTime: String? = null,
     val isActive: Boolean = true,
     val isCompleted: Boolean = false,

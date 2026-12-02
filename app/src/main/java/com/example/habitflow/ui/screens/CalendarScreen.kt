@@ -19,12 +19,12 @@ import com.example.habitflow.data.local.HabitEntity
 import com.example.habitflow.viewmodel.HabitViewModel
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.TextStyle
 import java.util.Locale
 
 private val CalendarBackground = Color(0xFFF5F5EF)
 private val CalendarGreen = Color(0xFF244A3A)
 private val CalendarLightGreen = Color(0xFFE2EDE4)
+private val CalendarMediumGreen = Color(0xFFB7D7BD)
 private val CalendarText = Color(0xFF26352D)
 private val CalendarGray = Color(0xFF7B847D)
 
@@ -49,6 +49,17 @@ fun CalendarScreen(viewModel: HabitViewModel) {
     val completionCounts = completions
         .groupingBy { it.date }
         .eachCount()
+
+    val monthlyCompletions = completions.filter {
+        it.date.startsWith(displayedMonth.toString())
+    }
+
+    val monthlyActiveDays = monthlyCompletions
+        .map { it.date }
+        .distinct()
+        .size
+
+    val monthlyCompletionCount = monthlyCompletions.size
 
     val selectedCompletions = completions.filter {
         it.date == selectedDate.toString()
@@ -246,7 +257,9 @@ fun CalendarScreen(viewModel: HabitViewModel) {
                                             .background(
                                                 color = when {
                                                     isSelected -> CalendarGreen
-                                                    count > 0 -> CalendarLightGreen
+                                                    count >= 4 -> CalendarGreen
+                                                    count >= 2 -> CalendarMediumGreen
+                                                    count == 1 -> CalendarLightGreen
                                                     else -> Color.Transparent
                                                 },
                                                 shape = RoundedCornerShape(12.dp)
@@ -270,7 +283,7 @@ fun CalendarScreen(viewModel: HabitViewModel) {
 
                                         Text(
                                             text = date.dayOfMonth.toString(),
-                                            color = if (isSelected) {
+                                            color = if (isSelected || count >= 4) {
                                                 Color.White
                                             } else {
                                                 CalendarText
@@ -292,7 +305,9 @@ fun CalendarScreen(viewModel: HabitViewModel) {
 
                                             Text(
                                                 text = count.toString(),
-                                                color = if (isSelected) {
+                                                color = if (
+                                                    isSelected || count >= 4
+                                                ) {
                                                     Color.White
                                                 } else {
                                                     CalendarGreen
@@ -316,25 +331,140 @@ fun CalendarScreen(viewModel: HabitViewModel) {
 
                 Spacer(modifier = Modifier.height(15.dp))
 
+                Text(
+                    text = "Počet splněných návyků:",
+                    color = CalendarGray,
+                    fontSize = 11.sp
+                )
+
+                Spacer(modifier = Modifier.height(9.dp))
+
                 Row(
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .background(
-                                CalendarLightGreen,
-                                RoundedCornerShape(3.dp)
-                            )
-                    )
 
-                    Spacer(modifier = Modifier.width(7.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .background(
+                                    CalendarLightGreen,
+                                    RoundedCornerShape(3.dp)
+                                )
+                        )
 
-                    Text(
-                        text = "Den s dokončeným návykem",
-                        color = CalendarGray,
-                        fontSize = 11.sp
-                    )
+                        Spacer(modifier = Modifier.width(4.dp))
+
+                        Text(
+                            text = "1",
+                            color = CalendarGray,
+                            fontSize = 10.sp
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .background(
+                                    CalendarMediumGreen,
+                                    RoundedCornerShape(3.dp)
+                                )
+                        )
+
+                        Spacer(modifier = Modifier.width(4.dp))
+
+                        Text(
+                            text = "2–3",
+                            color = CalendarGray,
+                            fontSize = 10.sp
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .background(
+                                    CalendarGreen,
+                                    RoundedCornerShape(3.dp)
+                                )
+                        )
+
+                        Spacer(modifier = Modifier.width(4.dp))
+
+                        Text(
+                            text = "4+",
+                            color = CalendarGray,
+                            fontSize = 10.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = Color.White
+            ),
+            elevation = CardDefaults.cardElevation(1.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp)
+            ) {
+                Text(
+                    text = "Souhrn měsíce",
+                    color = CalendarText,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(modifier = Modifier.height(15.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text(
+                            text = "✅ $monthlyCompletionCount",
+                            color = CalendarGreen,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Text(
+                            text = "Splnění celkem",
+                            color = CalendarGray,
+                            fontSize = 11.sp
+                        )
+                    }
+
+                    Column {
+                        Text(
+                            text = "📅 $monthlyActiveDays",
+                            color = CalendarGreen,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Text(
+                            text = "Aktivní dny",
+                            color = CalendarGray,
+                            fontSize = 11.sp
+                        )
+                    }
                 }
             }
         }

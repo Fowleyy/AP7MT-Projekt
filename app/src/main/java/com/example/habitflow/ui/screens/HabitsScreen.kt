@@ -2,6 +2,7 @@ package com.example.habitflow.ui.screens
 
 import android.app.TimePickerDialog
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,6 +29,16 @@ private val HabitsLightGreen = Color(0xFFE2EDE4)
 private val HabitsText = Color(0xFF26352D)
 private val HabitsGray = Color(0xFF7B847D)
 private val HabitsRed = Color(0xFFB84A4A)
+
+private val WeekDays = listOf(
+    "1" to "Po",
+    "2" to "Út",
+    "3" to "St",
+    "4" to "Čt",
+    "5" to "Pá",
+    "6" to "So",
+    "7" to "Ne"
+)
 
 @Composable
 fun HabitsScreen(
@@ -196,14 +207,15 @@ fun HabitsScreen(
                 showDialog = false
                 editingHabit = null
             },
-            onSave = { name, description, emoji, repeatType, reminderTime ->
+            onSave = { name, description, emoji, repeatType, reminderTime, scheduledDays ->
                 if (editingHabit == null) {
                     habitViewModel.addHabit(
                         name = name,
                         description = description,
                         emoji = emoji,
                         repeatType = repeatType,
-                        reminderTime = reminderTime
+                        reminderTime = reminderTime,
+                        scheduledDays = scheduledDays
                     )
                 } else {
                     habitViewModel.updateHabit(
@@ -212,7 +224,8 @@ fun HabitsScreen(
                             description = description,
                             emoji = emoji,
                             repeatType = repeatType,
-                            reminderTime = reminderTime
+                            reminderTime = reminderTime,
+                            scheduledDays = scheduledDays
                         )
                     )
                 }
@@ -230,7 +243,7 @@ private fun HabitCard(
     streak: HabitStreak?,
     onEdit: () -> Unit,
     onDelete: () -> Unit
-){
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -378,6 +391,18 @@ private fun HabitCard(
                             "DAILY" -> "Každý den"
                             "WEEKLY" -> "Každý týden"
                             "ONCE" -> "Jednorázově"
+                            "CUSTOM" -> {
+                                val days = habit.scheduledDays
+                                    .split(",")
+                                    .mapNotNull { it.toIntOrNull() }
+                                    .sorted()
+
+                                val labels = days.mapNotNull { day ->
+                                    WeekDays.find { it.first.toInt() == day }?.second
+                                }
+
+                                labels.joinToString(", ")
+                            }
                             else -> habit.repeatType
                         },
                         color = HabitsGreen,
@@ -402,11 +427,12 @@ private fun HabitCard(
         }
     }
 }
+
 @Composable
 private fun HabitDialog(
     habit: HabitEntity?,
     onDismiss: () -> Unit,
-    onSave: (String, String, String, String, String?) -> Unit
+    onSave: (String, String, String, String, String?, String) -> Unit
 ) {
     var name by remember(habit) {
         mutableStateOf(habit?.name ?: "")
@@ -426,6 +452,16 @@ private fun HabitDialog(
 
     var reminderTime by remember(habit) {
         mutableStateOf(habit?.reminderTime ?: "")
+    }
+
+    var scheduledDays by remember(habit) {
+        mutableStateOf(
+            habit?.scheduledDays
+                ?.split(",")
+                ?.filter { it.isNotBlank() }
+                ?.toSet()
+                ?: emptySet()
+        )
     }
 
     val context = LocalContext.current
@@ -520,7 +556,8 @@ private fun HabitDialog(
                     listOf(
                         "DAILY" to "Každý den",
                         "WEEKLY" to "Každý týden",
-                        "ONCE" to "Jednorázově"
+                        "ONCE" to "Jednorázově",
+                        "CUSTOM" to "Vybrané dny v týdnu"
                     ).forEach { (type, label) ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -539,6 +576,69 @@ private fun HabitDialog(
                                 color = HabitsText,
                                 fontSize = 13.sp
                             )
+                        }
+                    }
+                }
+
+                if (repeatType == "CUSTOM") {
+                    Spacer(modifier = Modifier.height(2.dp))
+
+                    Text(
+                        text = "Vyber dny",
+                        color = HabitsText,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        WeekDays.forEach { (dayNumber, dayLabel) ->
+                            val isSelected = dayNumber in scheduledDays
+
+                            Surface(
+                                onClick = {
+                                    scheduledDays = if (isSelected) {
+                                        scheduledDays - dayNumber
+                                    } else {
+                                        scheduledDays + dayNumber
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSelected) {
+                                    HabitsGreen
+                                } else {
+                                    Color.White
+                                },
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (isSelected) {
+                                        HabitsGreen
+                                    } else {
+                                        Color(0xFFD8DAD6)
+                                    }
+                                )
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = dayLabel,
+                                        color = if (isSelected) {
+                                            Color.White
+                                        } else {
+                                            HabitsText
+                                        },
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -611,14 +711,20 @@ private fun HabitDialog(
         },
         confirmButton = {
             Button(
-                enabled = name.isNotBlank(),
+                enabled = name.isNotBlank() &&
+                        (repeatType != "CUSTOM" || scheduledDays.isNotEmpty()),
                 onClick = {
                     onSave(
                         name.trim(),
                         description.trim(),
                         emoji,
                         repeatType,
-                        reminderTime.ifBlank { null }
+                        reminderTime.ifBlank { null },
+                        if (repeatType == "CUSTOM") {
+                            scheduledDays.sorted().joinToString(",")
+                        } else {
+                            ""
+                        }
                     )
                 },
                 colors = ButtonDefaults.buttonColors(
