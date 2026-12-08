@@ -1,6 +1,9 @@
 
 package com.example.habitflow.ui.screens
 
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.activity.ComponentActivity
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -13,6 +16,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,9 +36,33 @@ private val TextGray = Color(0xFF7B847D)
 
 @Composable
 fun HomeScreen(viewModel: HabitViewModel) {
+    val context = LocalContext.current
+    val activity = remember(context) {
+        var current: Context? = context
+        while (current != null && current !is ComponentActivity) {
+            current = (current as? ContextWrapper)?.baseContext
+        }
+        current as? ComponentActivity
+    }
 
-    val habits by viewModel.habits.collectAsState()
+    DisposableEffect(activity, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.onAppResumed()
+            }
+        }
+        activity?.lifecycle?.addObserver(observer)
+        onDispose {
+            activity?.lifecycle?.removeObserver(observer)
+        }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.onAppResumed()
+    }
+
+    val habits by viewModel.todayHabits.collectAsState()
     val habitStreaks by viewModel.habitStreaks.collectAsState()
+    val syncState by viewModel.syncState.collectAsState()
 
     val activeHabits = habits.filter { it.isActive }
     val completedCount = activeHabits.count { it.isCompleted }
@@ -81,6 +111,8 @@ fun HomeScreen(viewModel: HabitViewModel) {
             color = TextGray,
             fontSize = 14.sp
         )
+
+
 
         Spacer(modifier = Modifier.height(26.dp))
 

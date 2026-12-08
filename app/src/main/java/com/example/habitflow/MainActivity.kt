@@ -104,9 +104,7 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(currentUser?.uid) {
                 if (currentUser != null) {
-                    habitViewModel.syncHabitsFromFirestore()
-                    habitViewModel.syncPendingHabits()
-                    habitViewModel.syncPendingCompletions()
+                    habitViewModel.synchronizeAll()
                 }
             }
 

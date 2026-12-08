@@ -95,6 +95,7 @@ class FirestoreApi {
                     put("description", JSONObject().put("stringValue", habit.description))
                     put("emoji", JSONObject().put("stringValue", habit.emoji))
                     put("repeatType", JSONObject().put("stringValue", habit.repeatType))
+                    put("scheduledDays", JSONObject().put("stringValue", habit.scheduledDays))
                     put("isActive", JSONObject().put("booleanValue", habit.isActive))
                     put("isCompleted", JSONObject().put("booleanValue", habit.isCompleted))
 
@@ -146,7 +147,7 @@ class FirestoreApi {
                 }
 
                 val request = Request.Builder()
-                    .url("$baseUrl/users/${user.uid}/habits")
+                    .url("$baseUrl/users/${user.uid}/habits?pageSize=1000")
                     .addHeader("Authorization", "Bearer $token")
                     .get()
                     .build()
@@ -206,6 +207,11 @@ class FirestoreApi {
                                             .optJSONObject("repeatType")
                                             ?.optString("stringValue")
                                             ?: "DAILY",
+
+                                        scheduledDays = fields
+                                            .optJSONObject("scheduledDays")
+                                            ?.optString("stringValue")
+                                            ?: "",
 
                                         reminderTime = fields
                                             .optJSONObject("reminderTime")
@@ -269,7 +275,8 @@ class FirestoreApi {
                 executeRequest(
                     request,
                     onResult,
-                    "Návyk byl smazán z Firestore."
+                    "Návyk byl smazán z Firestore.",
+                    treatNotFoundAsSuccess = true
                 )
             }
             .addOnFailureListener {
@@ -353,7 +360,8 @@ class FirestoreApi {
                 executeRequest(
                     request,
                     onResult,
-                    "Dokončení návyku bylo odstraněno z Firestore."
+                    "Dokončení návyku bylo odstraněno z Firestore.",
+                    treatNotFoundAsSuccess = true
                 )
             }
             .addOnFailureListener {
@@ -382,7 +390,7 @@ class FirestoreApi {
                 }
 
                 val request = Request.Builder()
-                    .url("$baseUrl/users/${user.uid}/habits/$cloudId/completions")
+                    .url("$baseUrl/users/${user.uid}/habits/$cloudId/completions?pageSize=1000")
                     .addHeader("Authorization", "Bearer $token")
                     .get()
                     .build()
@@ -446,7 +454,8 @@ class FirestoreApi {
     private fun executeRequest(
         request: Request,
         onResult: (Result<String>) -> Unit,
-        successMessage: String = "Spojení s Firestore funguje!"
+        successMessage: String = "Spojení s Firestore funguje!",
+        treatNotFoundAsSuccess: Boolean = false
     ) {
         client.newCall(request).enqueue(object : Callback {
 
@@ -456,7 +465,7 @@ class FirestoreApi {
 
             override fun onResponse(call: Call, response: Response) {
                 response.use {
-                    if (it.isSuccessful) {
+                    if (it.isSuccessful || (treatNotFoundAsSuccess && it.code == 404)) {
                         onResult(Result.success(successMessage))
                     } else {
                         val error = it.body?.string()
